@@ -1,0 +1,631 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusMind AI Assistant</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f6fb;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.sidebar {
+    width: 270px;
+    background: #111827;
+    color: white;
+    padding: 22px 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 25px;
+}
+
+.logo span { color: #60a5fa; }
+
+.new-chat {
+    padding: 12px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+
+.history-title {
+    color: #9ca3af;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.history-list {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 7px;
+}
+
+.history-open {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    text-align: left;
+    color: #e5e7eb;
+    background: #1f2937;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.history-open.active { background: #374151; }
+
+.delete-chat {
+    background: transparent;
+    border: none;
+    color: #f87171;
+    cursor: pointer;
+    font-size: 17px;
+    padding: 7px;
+}
+
+.clear-history {
+    background: #374151;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 10px;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+.sidebar-info {
+    font-size: 12px;
+    color: #9ca3af;
+    line-height: 1.7;
+    margin-top: 15px;
+}
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.topbar {
+    padding: 18px 25px;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+}
+
+.status { color: #16a34a; font-size: 13px; }
+
+.chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 25px;
+}
+
+.welcome {
+    text-align: center;
+    margin-top: 100px;
+    color: #374151;
+}
+
+.welcome h2 { color: #1e3a8a; }
+
+.message {
+    display: flex;
+    margin-bottom: 18px;
+}
+
+.message.user { justify-content: flex-end; }
+
+.bubble {
+    max-width: 75%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.user .bubble {
+    background: #2563eb;
+    color: white;
+}
+
+.assistant .bubble {
+    background: white;
+    color: #1f2937;
+    border: 1px solid #e5e7eb;
+}
+
+.input-area {
+    padding: 18px;
+    background: white;
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.input-box {
+    flex: 1;
+    padding: 13px;
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+    font-size: 15px;
+    outline: none;
+    min-width: 0;
+}
+
+.input-box:focus { border-color: #2563eb; }
+
+.mic-button, .speaker-button, .send-button {
+    padding: 12px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: white;
+    font-size: 15px;
+}
+
+.mic-button { background: #059669; }
+.speaker-button { background: #6b7280; }
+.send-button { background: #2563eb; }
+
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media(max-width:650px) {
+    .sidebar { width: 155px; padding: 12px 8px; }
+    .logo { font-size: 18px; }
+    .chat-area { padding: 12px; }
+    .input-area { padding: 10px; gap: 5px; }
+    .mic-button, .speaker-button, .send-button { padding: 10px; }
+    .bubble { max-width: 90%; }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="logo">🤖 Campus<span>Mind</span></div>
+
+    <button class="new-chat" onclick="newChat()">+ New Chat</button>
+
+    <div class="history-title">CHAT HISTORY</div>
+    <div class="history-list" id="historyList"></div>
+
+    <button class="clear-history" onclick="clearHistory()">
+        Clear All History
+    </button>
+
+    <div class="sidebar-info">
+        AI College Assistant<br>
+        AITAM College Information<br>
+        Powered by Llama 3.2 + RAG
+    </div>
+</aside>
+
+<main class="main">
+
+    <header class="topbar">
+        <span>CampusMind AI Assistant</span>
+        <span class="status">● AI Online</span>
+    </header>
+
+    <section class="chat-area" id="messages">
+        <div class="welcome">
+            <h2>Welcome to CampusMind!</h2>
+            <p>Your AI college assistant is ready.</p>
+            <p>Ask me anything about AITAM College.</p>
+        </div>
+    </section>
+
+    <div class="input-area">
+        <input
+            type="text"
+            id="question"
+            class="input-box"
+            placeholder="Ask your question..."
+            onkeydown="if(event.key === 'Enter') sendMessage()"
+        >
+
+        <button class="mic-button" id="micButton"
+                onclick="startVoiceInput()" title="Speak">
+            🎤
+        </button>
+
+        <button class="speaker-button" id="speakerButton"
+                onclick="toggleSpeech()" title="Toggle voice response">
+            🔊
+        </button>
+
+        <button class="send-button" id="sendButton"
+                onclick="sendMessage()">
+            Send
+        </button>
+    </div>
+
+</main>
+
+<script>
+const messages = document.getElementById("messages");
+const questionInput = document.getElementById("question");
+const historyList = document.getElementById("historyList");
+
+const STORAGE_KEY = "campusmind_chat_history";
+
+let chatHistory = [];
+let currentChatId = null;
+let voiceResponseEnabled = true;
+let isSending = false;
+
+// Load saved conversations
+function loadHistory() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        chatHistory = saved ? JSON.parse(saved) : [];
+
+        if (!Array.isArray(chatHistory)) chatHistory = [];
+    } catch (error) {
+        chatHistory = [];
+        console.error("Could not load chat history:", error);
+    }
+
+    renderHistory();
+
+    if (chatHistory.length > 0) {
+        const latest = [...chatHistory].sort(
+            (a, b) => b.updatedAt - a.updatedAt
+        )[0];
+
+        openChat(latest.id);
+    } else {
+        showWelcome();
+    }
+}
+
+// Save conversations
+function saveHistory() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(chatHistory));
+    } catch (error) {
+        alert("Unable to save chat history in this browser.");
+        console.error(error);
+    }
+
+    renderHistory();
+}
+
+// Generate unique chat ID
+function generateId() {
+    return Date.now().toString() + Math.random().toString(36).slice(2);
+}
+
+// Welcome screen
+function showWelcome() {
+    messages.replaceChildren();
+
+    const welcome = document.createElement("div");
+    welcome.className = "welcome";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Welcome to CampusMind!";
+
+    const line1 = document.createElement("p");
+    line1.textContent = "Your AI college assistant is ready.";
+
+    const line2 = document.createElement("p");
+    line2.textContent = "Ask me anything about AITAM College.";
+
+    welcome.append(heading, line1, line2);
+    messages.appendChild(welcome);
+}
+
+// Create a new conversation
+function newChat() {
+    currentChatId = null;
+    showWelcome();
+    questionInput.value = "";
+    questionInput.focus();
+    renderHistory();
+}
+
+// Find current conversation
+function getCurrentChat() {
+    return chatHistory.find(chat => chat.id === currentChatId);
+}
+
+// Add message to screen
+function addMessage(role, text) {
+    const message = document.createElement("div");
+    message.className = "message " + role;
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+
+    message.appendChild(bubble);
+    messages.appendChild(message);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+// Create or update a conversation
+function storeMessage(role, text) {
+    let chat = getCurrentChat();
+
+    if (!chat) {
+        chat = {
+            id: generateId(),
+            title: text.slice(0, 35) || "New Chat",
+            messages: [],
+            updatedAt: Date.now()
+        };
+
+        chatHistory.push(chat);
+        currentChatId = chat.id;
+    }
+
+    chat.messages.push({ role, text });
+    chat.updatedAt = Date.now();
+
+    saveHistory();
+}
+
+// Display all saved conversations
+function renderHistory() {
+    historyList.replaceChildren();
+
+    const sortedChats = [...chatHistory].sort(
+        (a, b) => b.updatedAt - a.updatedAt
+    );
+
+    sortedChats.forEach(chat => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+
+        const openButton = document.createElement("button");
+        openButton.className = "history-open";
+
+        if (chat.id === currentChatId) {
+            openButton.classList.add("active");
+        }
+
+        openButton.textContent = chat.title || "New Chat";
+        openButton.title = chat.title || "New Chat";
+        openButton.onclick = () => openChat(chat.id);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-chat";
+        deleteButton.textContent = "×";
+        deleteButton.title = "Delete conversation";
+        deleteButton.onclick = () => deleteChat(chat.id);
+
+        item.append(openButton, deleteButton);
+        historyList.appendChild(item);
+    });
+}
+
+// Open an old conversation
+function openChat(id) {
+    const chat = chatHistory.find(item => item.id === id);
+
+    if (!chat) return;
+
+    currentChatId = id;
+    messages.replaceChildren();
+
+    chat.messages.forEach(message => {
+        addMessage(message.role, message.text);
+    });
+
+    renderHistory();
+}
+
+// Delete one conversation
+function deleteChat(id) {
+    if (!confirm("Delete this conversation?")) return;
+
+    chatHistory = chatHistory.filter(chat => chat.id !== id);
+
+    if (currentChatId === id) {
+        currentChatId = null;
+        showWelcome();
+    }
+
+    saveHistory();
+}
+
+// Delete all conversations
+function clearHistory() {
+    if (chatHistory.length === 0) {
+        alert("No chat history to clear.");
+        return;
+    }
+
+    if (!confirm("Are you sure you want to delete ALL chat history?")) {
+        return;
+    }
+
+    chatHistory = [];
+    currentChatId = null;
+
+    saveHistory();
+    showWelcome();
+}
+
+// Send question to FastAPI backend
+async function sendMessage() {
+    const question = questionInput.value.trim();
+
+    if (!question || isSending) return;
+
+    isSending = true;
+    document.getElementById("sendButton").disabled = true;
+
+    questionInput.value = "";
+
+    const existingWelcome = messages.querySelector(".welcome");
+    if (existingWelcome) existingWelcome.remove();
+
+    addMessage("user", question);
+    storeMessage("user", question);
+
+    const loading = document.createElement("div");
+    loading.className = "message assistant";
+
+    const loadingBubble = document.createElement("div");
+    loadingBubble.className = "bubble";
+    loadingBubble.textContent = "Thinking...";
+
+    loading.appendChild(loadingBubble);
+    messages.appendChild(loading);
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ question: question })
+        });
+
+        if (!response.ok) {
+            throw new Error("Server error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        loading.remove();
+
+        addMessage("assistant", data.answer);
+        storeMessage("assistant", data.answer);
+
+        if (voiceResponseEnabled) {
+            speakAnswer(data.answer);
+        }
+
+    } catch (error) {
+        loading.remove();
+
+        const errorText =
+            "Sorry, I could not connect to the server. Please check whether the backend is running.";
+
+        addMessage("assistant", errorText);
+        storeMessage("assistant", errorText);
+
+        console.error(error);
+
+    } finally {
+        isSending = false;
+        document.getElementById("sendButton").disabled = false;
+        questionInput.focus();
+    }
+}
+
+// Microphone input
+function startVoiceInput() {
+    const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Speech recognition is not supported. Please use Google Chrome.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = function() {
+        document.getElementById("micButton").textContent = "🎙️";
+    };
+
+    recognition.onresult = function(event) {
+    let text = event.results[0][0].transcript;
+
+    text = text.replace(
+        /\b(item|aitam|aitham|aitem|itham|itam|aytam|ai tam|i tam|eye tam|a i t a m)\b/gi,
+        "AITAM"
+    );
+
+    questionInput.value = text;
+    sendMessage();
+};
+    recognition.onerror = function(event) {
+        alert("Microphone error: " + event.error);
+    };
+
+    recognition.onend = function() {
+        document.getElementById("micButton").textContent = "🎤";
+    };
+
+    recognition.start();
+}
+
+// Voice response
+function speakAnswer(answer) {
+    if (!("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(answer);
+
+    speech.lang = "en-IN";
+    speech.rate = 1;
+    speech.pitch = 1;
+
+    window.speechSynthesis.speak(speech);
+}
+
+// Enable / disable speaker
+function toggleSpeech() {
+    voiceResponseEnabled = !voiceResponseEnabled;
+
+    const button = document.getElementById("speakerButton");
+
+    button.textContent = voiceResponseEnabled ? "🔊" : "🔇";
+
+    if (!voiceResponseEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+// Start application
+loadHistory();
+</script>
+
+</body>
+</html>
+```
